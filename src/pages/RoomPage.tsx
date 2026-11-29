@@ -13,7 +13,6 @@ import { usePageTitle } from "../hooks/usePageTitle";
 import { useRooms } from "../rooms/RoomsProvider";
 import { type MediaErrorCode, useMediaStream, useScreenShare } from "../rtc/useMediaStream";
 import { cameraOf, screenOf, usePeers } from "../rtc/usePeers";
-import { CallEvents, type RoomDeletedPayload } from "../rtc/callEvents";
 import { useRoomSocket } from "../rtc/useRoomSocket";
 import { getRoom, getRoomErrorMessage, validateRoomId, type Room } from "../services/roomService";
 
@@ -137,32 +136,26 @@ function RoomCall({ room }: { room: Room }) {
   // US-07: the owner deleted the room; show a notice and go back to the dashboard.
   // The room also leaves the sidebar list here (the owner's tab does it on submit).
   const [deleted, setDeleted] = useState(false);
+  const [deletedSeconds, setDeletedSeconds] = useState(15);
   useEffect(() => {
     if (!socket) return;
     let timer: number | undefined;
+    let countdown: number | undefined;
     const onDeleted = () => {
       setDeleted(true);
-      announce("La sala fue eliminada por su anfitrión. Volviendo al dashboard…", "assertive");
+      announce("El anfitrión eliminó la sala. Volverás al inicio en 15 segundos.", "assertive");
       removeRoom(roomId);
-      timer = window.setTimeout(() => navigate("/dashboard"), 1200);
+      const started = Date.now();
+      countdown = window.setInterval(() => setDeletedSeconds(Math.max(0, 15 - Math.floor((Date.now() - started) / 1000))), 250);
+      timer = window.setTimeout(() => navigate("/dashboard", { replace: true }), 15000);
     };
     socket.on("room:deleted", onDeleted);
     return () => {
       socket.off("room:deleted", onDeleted);
       window.clearTimeout(timer);
+      window.clearInterval(countdown);
     };
   }, [socket, roomId, announce, navigate, removeRoom]);
-
-  useEffect(() => {
-    if (!socket) return;
-    const onDeleted = ({ roomId: deletedId }: RoomDeletedPayload) => {
-      if (deletedId !== roomId) return;
-      announce("El propietario eliminó esta sala. Volverás al panel.", "assertive");
-      navigate("/dashboard", { replace: true });
-    };
-    socket.on(CallEvents.RoomDeleted, onDeleted);
-    return () => { socket.off(CallEvents.RoomDeleted, onDeleted); };
-  }, [socket, roomId, announce, navigate]);
 
   // Screen readers hear who comes and goes, without moving the focus.
   const known = useRef(new Map<string, string>());
@@ -213,7 +206,7 @@ function RoomCall({ room }: { room: Room }) {
 
         {deleted && (
           <p role="alert" className="mx-5 mt-4 rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-            Esta sala fue eliminada por su anfitrión. Volviendo al dashboard…
+            El anfitrión eliminó esta sala. Volverás al inicio en {deletedSeconds} s.
           </p>
         )}
 

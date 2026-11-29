@@ -68,10 +68,23 @@ function DashboardPage() {
   usePageTitle("Inicio");
   const { profile } = useAuth();
   const announce = useAnnounce();
-  const { state, openCreate, openJoin, reload, openEdit, openDelete } = useRooms();
+  const { state, openCreate, openJoin, reload, openEdit, openDelete, operationNotice, setOperationNotice } = useRooms();
 
   const [copyState, setCopyState] = useState<CopyState | null>(null);
   const copyTimer = useRef<number | undefined>(undefined);
+  const [noticeSeconds, setNoticeSeconds] = useState(15);
+
+  useEffect(() => {
+    if (!operationNotice) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, 15 - Math.floor((Date.now() - started) / 1000));
+      setNoticeSeconds(remaining);
+      if (remaining === 0) { setOperationNotice(null); window.clearInterval(timer); }
+    }, 250);
+    setNoticeSeconds(15);
+    return () => window.clearInterval(timer);
+  }, [operationNotice, setOperationNotice]);
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
@@ -90,6 +103,12 @@ function DashboardPage() {
 
   return (
     <div className="flex min-h-full flex-col bg-[radial-gradient(48rem_32rem_at_50%_38%,rgb(79_70_229/0.14),transparent_70%)]">
+      {operationNotice && (
+        <div role={operationNotice.kind === "error" ? "alert" : "status"} className={`fixed top-4 right-4 z-[60] w-[min(26rem,calc(100vw-2rem))] rounded-xl border px-4 py-3 text-sm shadow-xl ${operationNotice.kind === "success" ? "border-cyan/40 bg-panel text-ink" : "border-danger/50 bg-panel text-danger"}`}>
+          <p className="font-medium">{operationNotice.message}</p>
+          <p className="mt-1 text-xs text-ink-muted">Este aviso se cierra en {noticeSeconds} s.</p>
+        </div>
+      )}
       <div className="mx-auto flex w-full max-w-[44rem] flex-1 flex-col items-center px-4 pt-16 pb-10 text-center sm:px-6 sm:pt-24">
         <span className="grid size-20 place-items-center rounded-3xl border border-white/10 bg-surface-raised/70">
           <AudioLines aria-hidden="true" className="size-9 text-cyan" />

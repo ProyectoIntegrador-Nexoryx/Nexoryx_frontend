@@ -32,6 +32,8 @@ interface RoomsContextValue {
   updateRoomInList: (room: Room) => void;
   /** Drops a room from the list after it is deleted (US-07). */
   removeRoom: (roomId: string) => void;
+  operationNotice: { kind: "success" | "error"; message: string } | null;
+  setOperationNotice: (notice: { kind: "success" | "error"; message: string } | null) => void;
   /** When the user last entered each room in this browser, to order "Salas a las que te uniste". */
   visitedAt: VisitedAt;
   /** Called once the user is inside a room: it shows up in the list right away and moves first. */
@@ -60,6 +62,7 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
   const [editing, setEditing] = useState<Room | null>(null);
   const [deleting, setDeleting] = useState<Room | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [operationNotice, setOperationNotice] = useState<RoomsContextValue["operationNotice"]>(null);
   const uid = useAuth().profile?.uid;
   const [visits, setVisits] = useState<{ uid: string | undefined; visitedAt: VisitedAt }>(() => ({
     uid,
@@ -147,6 +150,8 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
       addRoom,
       updateRoomInList,
       removeRoom,
+      operationNotice,
+      setOperationNotice,
       visitedAt,
       markVisited,
       createOpen,
@@ -168,6 +173,8 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
       addRoom,
       updateRoomInList,
       removeRoom,
+      operationNotice,
+      setOperationNotice,
       visitedAt,
       markVisited,
       createOpen,

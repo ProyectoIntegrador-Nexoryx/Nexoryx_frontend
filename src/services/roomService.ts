@@ -79,6 +79,11 @@ export async function deleteRoom(roomId: string): Promise<void> {
   await api.delete(`/rooms/${roomId}`);
 }
 
+export async function getRoomOnlineCount(roomId: string): Promise<number> {
+  const { data } = await api.get<{ count: number }>(`/rooms/${roomId}/online-count`);
+  return data.count;
+}
+
 /** Fetches the shareable room details before opening its realtime connection. */
 export async function getRoom(roomId: string): Promise<Room> {
   const { data } = await api.get<Room>(`/rooms/${encodeURIComponent(roomId)}`);
@@ -111,7 +116,7 @@ export function getRoomErrorMessage(error: unknown): string {
       return `Revisa el nombre de la sala: no puede quedar vacío ni superar los ${ROOM_NAME_MAX_LENGTH} caracteres.`;
     }
     if (error.response.status === 503) {
-      return "El servidor no está disponible ahora. Intenta de nuevo en unos segundos.";
+      return "No pudimos avisar a las personas de la sala, así que no la eliminamos. Inténtalo de nuevo en unos segundos.";
     }
   }
   return "No pudimos conectar con el servidor. Intenta de nuevo.";
