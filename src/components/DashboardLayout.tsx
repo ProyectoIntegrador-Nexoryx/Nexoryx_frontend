@@ -9,6 +9,7 @@ import BrandMark from "./BrandMark";
 import BrandSymbol from "./BrandSymbol";
 import SoonButton from "./ui/SoonButton";
 import SystemStatusPill from "./SystemStatusPill";
+import { AvatarImage } from "./Avatar";
 
 function Layout() {
   const mainRef = useRef<HTMLElement>(null);
@@ -56,12 +57,10 @@ function Layout() {
 
         <div className="flex items-center gap-3 border-t border-line bg-canvas/50 px-3 py-4">
           {profile && (
-            <img
+            <AvatarImage
               src={profile.avatarUrl}
               alt=""
-              width={40}
-              height={40}
-              referrerPolicy="no-referrer"
+              size={40}
               className="size-10 shrink-0 rounded-full object-cover"
             />
           )}
@@ -122,12 +121,10 @@ function Layout() {
               </h2>
               {profile && (
                 <div className="flex items-center gap-3">
-                  <img
+                  <AvatarImage
                     src={profile.avatarUrl}
                     alt=""
-                    width={48}
-                    height={48}
-                    referrerPolicy="no-referrer"
+                    size={48}
                     className="size-12 shrink-0 rounded-full object-cover"
                   />
                   <div className="min-w-0">

@@ -20,6 +20,7 @@ import Button from "../ui/Button";
 import FormField from "../ui/FormField";
 import Modal from "../ui/Modal";
 import { StudentCard } from "../StudentCard";
+import { AvatarImage } from "../Avatar";
 
 interface ProfileModalProps {
   open: boolean;
@@ -252,7 +253,7 @@ export default function ProfileModal({ open, onClose, pageMode = false }: Profil
                     <dt className="text-[0.92rem] text-muted">{label}</dt><dd className="break-words text-[1.15rem] font-semibold">{value}</dd>
                   </div>
                 ))}
-                <div className="grid items-center gap-1 py-4 sm:grid-cols-[200px_minmax(0,1fr)]"><dt className="text-[0.92rem] text-muted">Avatar</dt><dd>{values.avatarUrl && <img src={values.avatarUrl} alt={`Avatar de ${values.firstName}`} className="size-14 rounded-full object-cover ring-2 ring-paper" />}</dd></div>
+                <div className="grid items-center gap-1 py-4 sm:grid-cols-[200px_minmax(0,1fr)]"><dt className="text-[0.92rem] text-muted">Avatar</dt><dd>{values.avatarUrl && <AvatarImage src={values.avatarUrl} alt={`Avatar de ${values.firstName}`} size={56} className="size-14 rounded-full object-cover ring-2 ring-paper" />}</dd></div>
               </dl>
               {emailVerificationSent && <p role="status" className="mt-4 text-sm text-cyan">Enviamos un enlace de verificación a {emailVerificationSent}. El correo cambiará cuando lo confirmes.</p>}
               {saved && <p role="status" className="mt-4 flex items-center gap-2 text-sm text-cyan"><Check aria-hidden="true" className="size-4" />Cambios guardados correctamente.</p>}

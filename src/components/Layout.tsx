@@ -13,6 +13,7 @@ import EditRoomModal from "./rooms/EditRoomModal";
 import JoinRoomModal from "./rooms/JoinRoomModal";
 import SystemStatusPill from "./SystemStatusPill";
 import { Symbol } from "./brand/Symbol";
+import { AvatarImage } from "./Avatar";
 
 const NAV = [
   { key: "dashboard", label: "Mesas", href: "/dashboard", icon: LayoutGrid },
@@ -73,7 +74,7 @@ function LayoutShell({ children }: { children?: ReactNode }) {
         <div className="mt-6 flex flex-col gap-3" aria-hidden="true">{[0, 1, 2].map((ring) => <span key={ring} className="h-2.5 w-2.5 rounded-full bg-paper/25" />)}</div>
         {nav()}
         <div className="mt-auto flex flex-col items-center gap-3">
-          {profile && <Link to="/perfil" aria-label={`Tu perfil, ${profile.firstName}`} className="rounded-full ring-2 ring-paper/30 hover:ring-sun"><img src={profile.avatarUrl} alt="" width={48} height={48} referrerPolicy="no-referrer" className="size-12 rounded-full object-cover" /></Link>}
+          {profile && <Link to="/perfil" aria-label={`Tu perfil, ${profile.firstName}`} className="rounded-full ring-2 ring-paper/30 hover:ring-sun"><AvatarImage src={profile.avatarUrl} size={48} className="size-12 rounded-full object-cover" /></Link>}
           <button type="button" onClick={() => void handleSignOut()} aria-label="Cerrar sesión" className="flex h-14 w-[76px] flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold text-paper/75 hover:bg-paper/10 hover:text-paper"><LogOut size={20} aria-hidden="true" />Salir</button>
         </div>
       </nav>
@@ -81,7 +82,7 @@ function LayoutShell({ children }: { children?: ReactNode }) {
       <header className="flex items-center justify-between gap-4 px-5 pb-2 pt-5 md:hidden">
         <Link to="/dashboard" aria-label="NEXORYX, ir a mis mesas" className="flex items-center gap-2"><Symbol size={32} /><span className="font-display text-xl font-extrabold tracking-[-0.03em]">nexoryx</span></Link>
         <SystemStatusPill />
-        {profile && <Link to="/perfil" aria-label={`Tu perfil, ${profile.firstName}`} className="rounded-full"><img src={profile.avatarUrl} alt="" width={42} height={42} referrerPolicy="no-referrer" className="size-[42px] rounded-full object-cover" /></Link>}
+        {profile && <Link to="/perfil" aria-label={`Tu perfil, ${profile.firstName}`} className="rounded-full"><AvatarImage src={profile.avatarUrl} size={42} className="size-[42px] rounded-full object-cover" /></Link>}
       </header>
 
       <nav aria-label="Principal (móvil)" className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-ink px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 md:hidden">

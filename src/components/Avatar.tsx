@@ -1,3 +1,5 @@
+import { useId } from "react"
+
 // Custom illustrated avatar set — eight study companions drawn with the riso palette.
 type Hair = 'short' | 'bob' | 'long' | 'curly' | 'bun' | 'fringe' | 'ponytail' | 'beanie'
 type Spec = { bg: string; skin: string; hair: Hair; hairColor: string; shirt: string; glasses?: boolean; label: string }
@@ -98,6 +100,7 @@ export function Avatar({
   className?: string
   title?: string
 }) {
+  const clipId = useId().replace(/:/g, "")
   const s = AVATARS[((id % AVATARS.length) + AVATARS.length) % AVATARS.length]
   return (
     <svg
@@ -110,17 +113,24 @@ export function Avatar({
       aria-hidden={title ? undefined : true}
     >
       <defs>
-        <clipPath id={`av-clip-${id}`}>
+        <clipPath id={`av-clip-${clipId}`}>
           <circle cx="40" cy="40" r="40" />
         </clipPath>
       </defs>
-      <g clipPath={`url(#av-clip-${id})`}>
+      <g clipPath={`url(#av-clip-${clipId})`}>
         <rect width="80" height="80" fill={s.bg} />
         <circle cx="62" cy="16" r="14" fill="#ffffff" opacity="0.28" />
         <AvatarFigure id={id} />
       </g>
     </svg>
   )
+}
+
+/** Renders persisted paths with the exact illustrations used by registration. */
+export function AvatarImage({ src, alt = "", size = 48, className = "" }: { src: string; alt?: string; size?: number; className?: string }) {
+  const match = src.match(/avatar-(\d{2})\.svg$/);
+  if (match) return <Avatar id={Number(match[1]) - 1} size={size} className={className} title={alt || undefined} />;
+  return <img src={src} alt={alt} width={size} height={size} referrerPolicy="no-referrer" className={className} />;
 }
 
 export function AvatarStack({ ids, size = 30, max = 4 }: { ids: number[]; size?: number; max?: number }) {

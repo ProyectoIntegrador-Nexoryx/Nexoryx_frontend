@@ -162,12 +162,35 @@ function RoomCall({ room }: { room: Room }) {
 
   // Screen readers hear who comes and goes, without moving the focus.
   const known = useRef(new Map<string, string>());
+  const presenceInitialized = useRef(false);
+  const presenceTimer = useRef<number | undefined>(undefined);
+  const [presenceNotice, setPresenceNotice] = useState("");
   useEffect(() => {
+    if (!joined) {
+      presenceInitialized.current = false;
+      return;
+    }
     const current = new Map(participants.map(({ socketId, user }) => [socketId, user.firstName]));
-    current.forEach((name, id) => !known.current.has(id) && announce(`${name} entró a la llamada.`));
-    known.current.forEach((name, id) => !current.has(id) && announce(`${name} salió de la llamada.`));
+    if (!presenceInitialized.current) {
+      known.current = current;
+      presenceInitialized.current = true;
+      return;
+    }
+    const entered = [...current].filter(([id]) => !known.current.has(id)).map(([, name]) => name);
+    const left = [...known.current].filter(([id]) => !current.has(id)).map(([, name]) => name);
+    if (entered.length || left.length) {
+      const message = [
+        entered.length && `${entered.join(", ")} entr\u00f3 a la llamada.`,
+        left.length && `${left.join(", ")} sali\u00f3 de la llamada.`,
+      ].filter(Boolean).join(" ");
+      setPresenceNotice(message);
+      announce(message);
+      window.clearTimeout(presenceTimer.current);
+      presenceTimer.current = window.setTimeout(() => setPresenceNotice(""), 5000);
+    }
     known.current = current;
-  }, [participants, announce]);
+  }, [participants, joined, announce]);
+  useEffect(() => () => window.clearTimeout(presenceTimer.current), []);
 
   const fatalError = (status === "rejected" && socketError) || joinError;
   if (fatalError) {
@@ -200,14 +223,16 @@ function RoomCall({ room }: { room: Room }) {
   const mediaError = camera.error ?? screen.error;
 
   return (
-    <div className="redesign-room flex min-h-full flex-col bg-paper text-ink lg:h-full lg:flex-row">
-      <div className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
+    <div className="redesign-room flex min-h-full flex-col bg-paper text-ink lg:h-dvh lg:min-h-0 lg:flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:overflow-hidden">
         <header className="room-header flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-7">
           <div className="flex min-w-0 items-center gap-4"><RoomStamp name={room.name} size={50} /><div className="min-w-0"><p className="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-ink-subtle">Mesa de estudio · {room.id}</p><h1 className="truncate font-display text-2xl font-extrabold">{room.name}</h1></div></div>
           <p className="rounded-full border border-line bg-paper-2 px-4 py-2 text-sm font-semibold" aria-live="polite">
             {connecting ? "Conectando…" : `${participants.length + 1} en la mesa`}
           </p>
         </header>
+
+        {presenceNotice && <p role="status" className="mx-5 mt-3 rounded-xl border border-line bg-paper-2 px-4 py-3 text-sm font-semibold">{presenceNotice}</p>}
 
         {deleted && (
           <p role="alert" className="mx-5 mt-4 rounded-2xl border border-tomato-deep/40 bg-tomato-soft/50 px-4 py-3 text-sm text-tomato-deep">
@@ -221,11 +246,9 @@ function RoomCall({ room }: { room: Room }) {
           </p>
         )}
 
-        <section aria-label="Participantes" className="room-participants grid flex-1 content-start gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
-          {screens.map(({ id, stream, name }) => (
-            <VideoTile key={id} kind="screen" stream={stream} name={name} showVideo audioOn local={id === "self-screen"} />
-          ))}
-
+        <div className="room-stage flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
+          {screens.length > 0 && <div className="room-screen-stage h-[45dvh] min-h-48 max-h-96 w-full shrink-0">{screens.map(({ id, stream, name }) => <VideoTile key={id} kind="screen" stream={stream} name={name} showVideo audioOn local={id === "self-screen"} />)}</div>}
+          <section aria-label="Participantes" className="room-camera-grid grid min-h-[10rem] flex-1 content-start gap-4">
           <VideoTile
             local
             stream={camera.stream}
@@ -243,6 +266,7 @@ function RoomCall({ room }: { room: Room }) {
               avatarUrl={participant.user.avatarUrl}
               showVideo={participant.media.video}
               audioOn={participant.media.audio}
+              showVolumeControl
               status={
                 participant.connection === "failed"
                   ? "Sin conexión directa"
@@ -252,9 +276,10 @@ function RoomCall({ room }: { room: Room }) {
               }
             />
           ))}
-        </section>
+          </section>
+        </div>
 
-        <div className="room-controls sticky bottom-0 flex justify-center px-4 pb-5">
+        <div className="room-controls z-10 flex shrink-0 justify-center px-4 pb-4">
           <div
             role="group"
             aria-label="Controles de llamada"
@@ -306,7 +331,7 @@ function RoomCall({ room }: { room: Room }) {
       <aside
         id="room-chat"
         aria-label="Chat"
-        className={`room-chat shrink-0 border-t border-line lg:h-auto lg:border-t-0 lg:border-l ${chatOpen ? "h-[32rem] lg:w-[22rem]" : "h-14 lg:w-16"}`}
+        className={`room-chat min-h-[18rem] shrink-0 border-t border-line lg:min-h-0 lg:border-t-0 lg:border-l ${chatOpen ? "h-[32rem] lg:h-full lg:w-[22rem]" : "h-14 lg:h-full lg:w-16"}`}
       >
         {chatOpen ? (
           <ChatPanel chat={chat} selfUid={profile?.uid} onCollapse={() => collapseChat()} />

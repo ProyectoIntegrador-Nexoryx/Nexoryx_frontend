@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, ty
 import { ArrowDown, LoaderCircle, MessageSquare, PanelRightClose, RotateCw, SendHorizontal } from "lucide-react";
 import { messageTextError, type ChatEntry, type useChat } from "../../chat/useChat";
 import { MESSAGE_TEXT_MAX_LENGTH, type ChatUser } from "../../rtc/callEvents";
+import { AvatarImage } from "../Avatar";
 
 type Chat = ReturnType<typeof useChat>;
 
@@ -38,7 +39,7 @@ function MessageItem({ entry, own, onRetry }: { entry: ChatEntry; own: boolean; 
   const name = `${entry.sender.firstName} ${entry.sender.lastName}`;
   return (
     <li className={`flex gap-3 rounded-xl px-3 py-2 ${own ? "bg-violet/[0.08]" : ""} ${entry.status === "failed" ? "border border-danger/40" : ""}`}>
-      <img src={entry.sender.avatarUrl} alt="" className="mt-0.5 size-8 shrink-0 rounded-full bg-surface-raised" />
+      <AvatarImage src={entry.sender.avatarUrl} size={32} className="mt-0.5 size-8 shrink-0 rounded-full bg-surface-raised" />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-sm font-semibold text-ink">
