@@ -9,6 +9,8 @@ import CompleteProfilePage from "./pages/CompleteProfilePage";
 import DashboardPage from "./pages/DashboardPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProfilePage from "./pages/ProfilePage";
+import RegisterPage from "./pages/RegisterPage";
+import AccessibilityPage from "./pages/AccessibilityPage";
 
 // The call page carries Simple Peer; it loads only when someone opens a room.
 const RoomPage = lazy(() => import("./pages/RoomPage"));
@@ -26,7 +28,9 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path={LOGIN_PATH} element={<AuthPage />} />
+            <Route path="/registro" element={<RegisterPage />} />
             <Route path="/login" element={<LegacyLoginRedirect />} />
+            <Route path="/accesibilidad" element={<AccessibilityPage />} />
 
             <Route element={<PrivateRoute allowIncompleteProfile />}>
               <Route path={COMPLETE_PROFILE_PATH} element={<CompleteProfilePage />} />

@@ -7,6 +7,23 @@
 @theme {
     --font-sans: "Inter Variable", system-ui, sans-serif;
     --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+    --font-mono: "DM Mono", ui-monospace, monospace;
+
+    --color-paper: #f5efe4;
+    --color-paper-2: #ece3d2;
+    --color-paper-3: #e2d6c1;
+    --color-ink-2: #3d3852;
+    --color-muted: #5f5870;
+    --color-tomato: #d9472b;
+    --color-tomato-deep: #b23a22;
+    --color-tomato-soft: #f6c9b9;
+    --color-cobalt: #2d44c8;
+    --color-cobalt-soft: #c9d0f5;
+    --color-sun: #f3b53f;
+    --color-sun-soft: #fbe3a8;
+    --color-sage: #9cc3a4;
+    --color-moss: #2f6b4f;
+    --color-lilac: #cbb9ea;
 
     --color-canvas: #0b0e1a;
     --color-panel: #141829;
@@ -86,6 +103,321 @@ html {
         radial-gradient(80% 80% at 50% -20%, rgb(64 48 140 / 0.35), rgb(15 20 38 / 0.95) 70%, var(--color-canvas));
 }
 
+/* Scoped to the migrated sign-in screen until the remaining screens are redesigned. */
+.redesign-auth {
+    --font-sans: "Figtree Variable", system-ui, sans-serif;
+    --font-display: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+    --font-mono: "DM Mono", ui-monospace, monospace;
+    --color-canvas: #f5efe4;
+    --color-paper: #f5efe4;
+    --color-paper-2: #ece3d2;
+    --color-paper-3: #e2d6c1;
+    --color-panel: #f5efe4;
+    --color-surface: #fffaf1;
+    --color-surface-input: #fffaf1;
+    --color-surface-raised: #ece3d2;
+    --color-line: #cfc3ad;
+    --color-line-field: #a79c88;
+    --color-ink: #1e1b2e;
+    --color-ink-2: #3d3852;
+    --color-ink-muted: #3d3852;
+    --color-ink-subtle: #5f5870;
+    --color-muted: #5f5870;
+    --color-violet: #d9472b;
+    --color-violet-hover: #b23a22;
+    --color-violet-soft: #2d44c8;
+    --color-on-violet: #fffaf1;
+    --color-cyan: #2d44c8;
+    --color-danger: #b23a22;
+    --color-tomato: #d9472b;
+    --color-tomato-deep: #b23a22;
+    --color-tomato-soft: #f6c9b9;
+    --color-cobalt: #2d44c8;
+    --color-cobalt-soft: #c9d0f5;
+    --color-sun: #f3b53f;
+    background-color: #f5efe4;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 0 0.18 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    color: #1e1b2e;
+    color-scheme: light;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+.redesign-accessibility {
+    --font-sans: "Figtree Variable", system-ui, sans-serif;
+    --font-display: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+    --font-mono: "DM Mono", ui-monospace, monospace;
+    --color-ink: #1e1b2e;
+    --color-ink-2: #3d3852;
+    --color-ink-subtle: #5f5870;
+    --color-paper: #f5efe4;
+    --color-paper-2: #ece3d2;
+    --color-tomato-deep: #b23a22;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+.redesign-accessibility :focus-visible {
+    outline: 3px solid #2d44c8;
+    outline-offset: 3px;
+}
+
+.redesign-room {
+    --font-sans: "Figtree Variable", system-ui, sans-serif;
+    --font-display: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+    --font-mono: "DM Mono", ui-monospace, monospace;
+    --color-canvas: #f5efe4;
+    --color-panel: #fffaf1;
+    --color-surface: #fffaf1;
+    --color-surface-input: #fffaf1;
+    --color-surface-raised: #ece3d2;
+    --color-line: #cfc3ad;
+    --color-line-field: #a79c88;
+    --color-ink: #1e1b2e;
+    --color-ink-2: #3d3852;
+    --color-ink-muted: #3d3852;
+    --color-ink-subtle: #5f5870;
+    --color-paper: #f5efe4;
+    --color-paper-2: #ece3d2;
+    --color-paper-3: #e2d6c1;
+    --color-violet: #2d44c8;
+    --color-violet-hover: #2337aa;
+    --color-violet-soft: #2d44c8;
+    --color-on-violet: #fffaf1;
+    --color-cyan: #2d44c8;
+    --color-danger: #b23a22;
+    --color-tomato: #d9472b;
+    --color-tomato-deep: #b23a22;
+    --color-tomato-soft: #f6c9b9;
+    --color-cobalt: #2d44c8;
+    --color-cobalt-soft: #c9d0f5;
+    --color-sun: #f3b53f;
+    --color-sun-soft: #fbe3a8;
+    --color-moss: #2f6b4f;
+    color: #1e1b2e;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+.redesign-shell {
+    --font-sans: "Figtree Variable", system-ui, sans-serif;
+    --font-display: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+    --font-mono: "DM Mono", ui-monospace, monospace;
+    --color-canvas: #f5efe4;
+    --color-panel: #fffaf1;
+    --color-surface: #fffaf1;
+    --color-surface-input: #fffaf1;
+    --color-surface-raised: #ece3d2;
+    --color-line: #cfc3ad;
+    --color-line-field: #a79c88;
+    --color-ink: #1e1b2e;
+    --color-ink-2: #3d3852;
+    --color-ink-muted: #3d3852;
+    --color-ink-subtle: #5f5870;
+    --color-paper: #f5efe4;
+    --color-paper-2: #ece3d2;
+    --color-paper-3: #e2d6c1;
+    --color-violet: #2d44c8;
+    --color-violet-hover: #2337aa;
+    --color-violet-soft: #2d44c8;
+    --color-on-violet: #fffaf1;
+    --color-cyan: #2d44c8;
+    --color-danger: #b23a22;
+    --color-tomato: #d9472b;
+    --color-tomato-deep: #b23a22;
+    --color-tomato-soft: #f6c9b9;
+    --color-cobalt: #2d44c8;
+    --color-cobalt-soft: #c9d0f5;
+    --color-sun: #f3b53f;
+    --color-sun-soft: #fbe3a8;
+    --color-moss: #2f6b4f;
+    color: #1e1b2e;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+.redesign-shell :focus-visible {
+    outline: 3px solid #2d44c8;
+    outline-offset: 3px;
+}
+
+.redesign-room :focus-visible {
+    outline: 3px solid #2d44c8;
+    outline-offset: 3px;
+}
+
+.redesign-room figure {
+    overflow: hidden;
+    border: 1.5px solid #1e1b2e;
+    border-radius: 22px;
+    background: #1e1b2e;
+}
+
+.redesign-room figure figcaption {
+    border-radius: 9999px;
+    background: rgb(30 27 46 / 0.88);
+    color: #f5efe4;
+}
+
+.redesign-room .room-chat {
+    background: #fffaf1;
+}
+
+.redesign-room .room-chat form textarea {
+    border-radius: 16px;
+}
+
+.redesign-auth :focus-visible {
+    outline: 3px solid #2d44c8;
+    outline-offset: 3px;
+}
+
+.redesign-auth input[type="checkbox"] {
+    accent-color: #2d44c8;
+}
+
+.redesign-auth .text-tomato {
+    color: #d9472b;
+}
+
+.redesign-auth .bg-paper {
+    background-color: #f5efe4;
+}
+
+.redesign-auth .text-cobalt {
+    color: #2d44c8;
+}
+
+.redesign-auth .font-display {
+    font-family: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+}
+
+.redesign-auth .dotgrid {
+    background-image: radial-gradient(rgb(30 27 46 / 0.15) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+}
+
+.redesign-auth .text-paper {
+    color: #f5efe4;
+}
+
+.redesign-auth input:not([type="checkbox"]) {
+    height: 52px;
+    border-radius: 16px;
+    padding-left: 2.75rem;
+    padding-right: 3rem;
+}
+
+.redesign-auth input.join-code-input {
+    height: 64px;
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #fff;
+}
+
+.redesign-auth label > span[aria-hidden="true"] {
+    display: none;
+}
+
+.redesign-auth header [role="status"] {
+    border-color: #cfc3ad;
+    background: rgb(245 239 228 / 0.85);
+}
+
+.redesign-auth form > button[type="submit"] {
+    position: relative;
+    border-radius: 16px;
+    justify-content: center;
+}
+
+.redesign-auth form > button[type="submit"] svg {
+    position: absolute;
+    right: 1.25rem;
+}
+
+.redesign-auth .register-login-button {
+    width: auto;
+    min-width: 122px;
+    min-height: 40px;
+    height: 40px;
+    padding-inline: 1rem;
+    border-radius: 9999px;
+    border-color: #1e1b2e;
+    background: transparent;
+}
+
+.redesign-auth .register-google-button {
+    min-height: 56px;
+    border-color: #1e1b2e;
+    border-radius: 9999px;
+    background: transparent;
+}
+
+.redesign-auth .register-submit {
+    width: auto;
+    min-width: 200px;
+    min-height: 56px;
+    margin-left: auto;
+    justify-content: space-between;
+    border-radius: 9999px;
+    background-color: #1e1b2e;
+    color: #f5efe4;
+    padding-inline: 1.5rem;
+}
+
+.redesign-auth .register-submit:hover {
+    background-color: #3d3852;
+}
+
+.redesign-auth .register-submit span {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.redesign-auth input.complete-profile-field {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.redesign-auth .complete-profile-cancel {
+    width: auto;
+    min-height: 48px;
+    border-color: transparent;
+    background: transparent;
+    color: #3d3852;
+    padding-inline: 0.75rem;
+}
+
+.redesign-auth .complete-profile-submit {
+    width: auto;
+    min-width: 220px;
+    min-height: 56px;
+    margin-left: auto;
+    justify-content: space-between;
+    border-radius: 9999px;
+    background: #d9472b;
+    color: #fffaf1;
+    padding-inline: 1.5rem;
+}
+
+.redesign-auth .complete-profile-submit:hover {
+    background: #b23a22;
+}
+
+.redesign-auth .complete-profile-submit span {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.redesign-auth button,
+.redesign-auth input {
+    font-family: var(--font-sans);
+}
+
 /* Native <dialog> enter/exit: short fade + slight scale from an already-visible state. */
 dialog.nx-modal {
     opacity: 1;
@@ -97,9 +429,90 @@ dialog.nx-modal {
         display 200ms allow-discrete;
 }
 
+dialog.dashboard-create-modal {
+    width: min(48rem, calc(100% - 2rem));
+    border: 1.5px solid #1e1b2e;
+    border-radius: 28px;
+    background: #f5efe4;
+    color: #1e1b2e;
+    box-shadow: 0 24px 64px -20px rgb(30 27 46 / 0.4);
+}
+
+dialog.dashboard-create-modal h2 {
+    color: #1e1b2e;
+    font-family: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+    font-weight: 800;
+}
+
+dialog.dashboard-create-modal [id$="-description"],
+dialog.dashboard-create-modal .text-ink-muted,
+dialog.dashboard-create-modal .text-ink-subtle {
+    color: #5f5870;
+}
+
+dialog.dashboard-create-modal button[aria-label="Cerrar"] {
+    color: #3d3852;
+}
+
+dialog.dashboard-create-modal input.create-room-field {
+    height: 52px;
+    border-color: #a79c88;
+    border-radius: 16px;
+    background: #fffaf1;
+    color: #1e1b2e;
+    padding-inline: 1rem;
+}
+
+dialog.dashboard-create-modal .create-room-submit {
+    min-height: 48px;
+    border-radius: 9999px;
+    background: #1e1b2e;
+    color: #f5efe4;
+}
+
+dialog.dashboard-create-modal .create-room-cancel {
+    min-height: 48px;
+    border-color: transparent;
+    background: transparent;
+    color: #3d3852;
+}
+
+dialog.dashboard-create-modal :focus-visible {
+    outline-color: #2d44c8;
+}
+
 dialog.nx-modal:not([open]) {
     opacity: 0;
     transform: scale(0.97);
+}
+
+dialog.profile-page-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: #f5efe4;
+    padding: 1rem clamp(1rem, 3vw, 2.5rem);
+    box-shadow: none;
+}
+
+dialog.profile-page-dialog > div:first-child {
+    margin-inline: auto;
+    max-width: 1200px;
+}
+
+dialog.profile-page-dialog > div:nth-child(2) {
+    margin-inline: auto;
+    max-width: 1200px;
+}
+
+dialog.profile-page-dialog::backdrop {
+    background: #f5efe4;
 }
 
 @starting-style {
