@@ -46,14 +46,15 @@ function RecoverPasswordForm({ email, onEmailChange, onBack, headingRef }: Recov
 
   return (
     <div className="flex flex-col">
-      <h1
+      <h2
         ref={headingRef}
         tabIndex={-1}
         data-programmatic-focus
+        id="recover-title"
         className="font-display text-[34px] leading-[42px] font-semibold tracking-[-0.025em] text-balance sm:text-4xl sm:leading-[44px]"
       >
         Restablecer contraseña
-      </h1>
+      </h2>
       <p className="mt-2 max-w-[44ch] text-sm leading-5 text-ink-muted">
         Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.
       </p>

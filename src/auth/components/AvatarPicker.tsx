@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { AVATARS } from "../avatars";
+import { Avatar } from "../../components/Avatar";
 
 interface AvatarOption {
   url: string;
@@ -38,16 +39,9 @@ function AvatarPicker({ value, onChange, extraOption }: AvatarPickerProps) {
                 className="peer sr-only"
               />
               <span className="sr-only">{option.label}</span>
-              <img
-                src={option.url}
-                alt=""
-                width={44}
-                height={44}
-                referrerPolicy="no-referrer"
-                className={`size-11 rounded-full object-cover ring-2 ring-offset-2 ring-offset-surface transition-[box-shadow,transform] duration-150 ease-out group-active:scale-95 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-cyan ${
+              <span className={`block rounded-full ring-2 ring-offset-2 ring-offset-surface transition-[box-shadow,transform] duration-150 ease-out group-active:scale-95 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-cyan ${
                   selected ? "ring-violet" : "ring-transparent group-hover:ring-line-field"
-                }`}
-              />
+                }`}>{AVATARS.some((avatar) => avatar.url === option.url) ? <Avatar id={AVATARS.findIndex((avatar) => avatar.url === option.url)} size={44} className="size-11" /> : <img src={option.url} alt="" width={44} height={44} referrerPolicy="no-referrer" className="size-11 rounded-full object-cover" />}</span>
             </label>
           );
         })}

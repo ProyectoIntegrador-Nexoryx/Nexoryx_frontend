@@ -13,12 +13,13 @@ interface LoginFormProps {
   onEmailChange: (email: string) => void;
   onForgotPassword: () => void;
   onRegister: () => void;
+  onFieldFocus: (field: "email" | "password" | null) => void;
   headingRef: Ref<HTMLHeadingElement>;
 }
 
 type Pending = "email" | "google" | null;
 
-function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, headingRef }: LoginFormProps) {
+function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, onFieldFocus, headingRef }: LoginFormProps) {
   const [password, setPassword] = useState("");
   const [keepSession, setKeepSession] = useState(true);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -61,27 +62,26 @@ function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, heading
 
   return (
     <div className="flex flex-col">
-      <h1
+      <h2
         ref={headingRef}
         tabIndex={-1}
         data-programmatic-focus
-        className="font-display text-[34px] leading-[42px] font-semibold tracking-[-0.025em] text-balance sm:text-4xl sm:leading-[44px]"
+        id="login-title"
+        className="font-display text-[1.6rem] leading-tight font-bold tracking-[-0.025em] text-balance"
       >
-        Iniciar sesión en NEXORYX
-      </h1>
-      <p className="mt-2 text-sm leading-5 text-ink-muted">
-        Introduce tus credenciales para acceder a tus salas de estudio colaborativas.
-      </p>
-
-      <form noValidate onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4" aria-describedby="login-form-error">
+        Inicia sesión
+      </h2>
+      <form noValidate onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4" aria-describedby="login-form-error">
         <FormField
           ref={emailRef}
-          label="Correo electrónico"
+          label="Correo"
           icon={Mail}
           type="email"
           required
           autoComplete="email"
-          placeholder="nombre@correo.com"
+          placeholder="nombre@universidad.edu"
+          onFocus={() => onFieldFocus("email")}
+          onBlur={() => onFieldFocus(null)}
           value={email}
           onChange={(event) => {
             onEmailChange(event.target.value);
@@ -94,6 +94,8 @@ function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, heading
           label="Contraseña"
           required
           autoComplete="current-password"
+          onFocus={() => onFieldFocus("password")}
+          onBlur={() => onFieldFocus(null)}
           value={password}
           onChange={(event) => {
             setPassword(event.target.value);
@@ -135,7 +137,7 @@ function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, heading
           loadingLabel="Iniciando sesión…"
           disabled={pending !== null}
         >
-          Iniciar sesión
+          Entrar a mi mesa
         </Button>
       </form>
 
@@ -155,14 +157,14 @@ function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, heading
       </Button>
 
       <p className="mt-8 text-center text-sm text-ink-muted">
-        ¿No tienes una cuenta?{" "}
+          ¿Primera vez aquí?{" "}
         <button
           type="button"
           onClick={onRegister}
           aria-haspopup="dialog"
           className="rounded font-semibold tracking-[0.01em] text-violet-soft underline underline-offset-4 hover:text-ink"
         >
-          Regístrate aquí
+          Crea tu cuenta
         </button>
       </p>
     </div>

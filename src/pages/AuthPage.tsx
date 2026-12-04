@@ -1,59 +1,56 @@
 import { useEffect, useRef, useState } from "react";
+import { MotionConfig } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { LoaderCircle, MessagesSquare, ShieldCheck, Users, Video } from "lucide-react";
-import { useAuth } from "../auth/AuthContext";
+import { ArrowRight } from "lucide-react";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/figtree";
+import "@fontsource/dm-mono/400.css";
 import { COMPLETE_PROFILE_PATH } from "../auth/PrivateRoute";
-import AuthLayout from "../auth/components/AuthLayout";
 import LoginForm from "../auth/components/LoginForm";
 import RecoverPasswordForm from "../auth/components/RecoverPasswordForm";
-import RegisterModal from "../auth/components/RegisterModal";
+import SkipLink from "../a11y/SkipLink";
+import { useRouteFocus } from "../a11y/useRouteFocus";
+import { Wordmark } from "../components/brand/Symbol";
+import { TableArt, type ArtMood } from "../art/TableArt";
+import { useAuth } from "../auth/AuthContext";
+import SystemStatusPill from "../components/SystemStatusPill";
 import { usePageTitle } from "../hooks/usePageTitle";
 
 type View = "login" | "recover";
 
-const FEATURES = [
-  {
-    icon: Users,
-    title: "Salas privadas",
-    text: "Crea tu sala de estudio y decide quién entra. Solo tu grupo ve lo que pasa dentro.",
-  },
-  {
-    icon: MessagesSquare,
-    title: "Chat en tiempo real",
-    text: "Mensajes instantáneos con historial, para retomar la sesión donde la dejaron.",
-  },
-  {
-    icon: Video,
-    title: "Audio, video y pantalla",
-    text: "Explica un ejercicio en voz alta o comparte tu pantalla sin salir de la sala.",
-  },
-] as const;
-
-/** Initial screen: login, same-page password recovery and the sign-up modal (US-01, US-02, US-03). */
+/** Sign in with the original Firebase flows inside the new study-table composition. */
 function AuthPage() {
   const { status, firebaseUser, refreshProfile, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [view, setView] = useState<View>("login");
-  const [registerOpen, setRegisterOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [mood, setMood] = useState<ArtMood>("idle");
+  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  const mainRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousView = useRef(view);
 
   usePageTitle(view === "login" ? "Iniciar sesión" : "Restablecer contraseña");
+  useRouteFocus(mainRef);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setWide(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? "/dashboard";
 
   useEffect(() => {
     if (status === "ready") {
       navigate(from, { replace: true });
-    } else if (status === "needs-profile" && !registerOpen) {
-      // Google sign-ups, or a sign-up whose profile was not saved and the modal was closed.
+    } else if (status === "needs-profile") {
       navigate(COMPLETE_PROFILE_PATH, { replace: true, state: { from: { pathname: from } } });
     }
-  }, [status, registerOpen, from, navigate]);
+  }, [status, from, navigate]);
 
-  // Swapping views keeps the URL; move focus to the new heading so screen readers follow.
   useEffect(() => {
     if (previousView.current !== view) {
       previousView.current = view;
@@ -61,101 +58,89 @@ function AuthPage() {
     }
   }, [view]);
 
-  const goToLogin = (typedEmail: string) => {
-    if (typedEmail) setEmail(typedEmail);
-    setRegisterOpen(false);
-    setView("login");
-  };
-
   const resolvingSession = status === "loading" && !firebaseUser;
 
   return (
-    <AuthLayout>
-      <div className="grid w-full max-w-[976px] overflow-hidden rounded-2xl border border-white/10 bg-surface/95 shadow-[0_25px_50px_-12px_rgb(0_0_0/0.35)] lg:grid-cols-[minmax(0,406px)_minmax(0,1fr)]">
-        <aside
-          aria-label="Qué es NEXORYX"
-          className="hidden flex-col justify-between gap-8 border-r border-white/5 bg-gradient-to-b from-[#13172e] via-[#101428] to-[#0d1022] p-8 lg:flex"
-        >
-          <div className="flex flex-col gap-3">
-            <h2 className="font-display text-[22px] leading-7 font-bold tracking-[-0.025em] text-ink">
-              Infraestructura de estudio autónomo
-            </h2>
-            <p className="text-xs leading-5 text-ink-muted">
-              Espacios síncronos para estudiar en grupo, resolver dudas y compartir lo que saben, en tiempo real.
-            </p>
+    <MotionConfig reducedMotion="user">
+      <div className="redesign-auth relative min-h-[100dvh] overflow-x-clip">
+        <SkipLink targetRef={mainRef} />
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="relative min-h-[100dvh]">
+          <div className="relative flex flex-col px-5 pb-10 pt-6 sm:px-10 lg:static lg:min-h-[max(100dvh,800px)] lg:w-[min(600px,46vw)] lg:px-[clamp(32px,5vw,80px)] lg:pb-8 lg:pt-8">
+            <header className="relative z-10 flex items-center justify-between">
+              <Wordmark />
+              <SystemStatusPill />
+            </header>
 
-            <ul className="mt-4 flex flex-col gap-3">
-              {FEATURES.map(({ icon: Icon, title, text }) => (
-                <li
-                  key={title}
-                  className="flex flex-col gap-1.5 rounded-xl border border-indigo-400/20 bg-gradient-to-br from-[#27236b] via-[#201d57] to-[#171542] p-4"
-                >
-                  <h3 className="flex items-center gap-2 font-display text-lg leading-6 font-bold tracking-[-0.02em] text-white">
-                    <Icon aria-hidden="true" className="size-[18px] text-cyan" />
-                    {title}
-                  </h3>
-                  <p className="text-xs leading-5 text-white/75">{text}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <p className="flex items-center gap-2 border-t border-white/5 pt-4 text-[11px] font-medium tracking-[0.02em] text-ink-muted">
-            <ShieldCheck aria-hidden="true" className="size-4 text-cyan" />
-            Salas privadas con acceso autenticado
-          </p>
-        </aside>
-
-        <section className="bg-surface px-6 py-10 sm:px-10 sm:py-14 lg:px-8 lg:py-16 xl:px-12">
-          <div className="mx-auto w-full max-w-[504px]">
-            {status === "unconfigured" ? (
-              <p role="alert" className="text-sm text-danger">
-                La autenticación no está configurada en este entorno.
+            <div className="relative z-10 mt-10 sm:mt-14 lg:mt-auto lg:pt-10">
+              <h1 style={{ fontVariationSettings: "'wdth' 84" }} className="font-display text-[clamp(2.6rem,9.5vw,3.4rem)] font-extrabold leading-[0.95] tracking-[-0.035em] lg:text-[clamp(3rem,4.6vw,4.6rem)]">
+                <span className="block">Hay un <span className="text-tomato">sitio</span></span>
+                <span className="block">libre en la mesa.</span>
+              </h1>
+              <p className="mt-5 max-w-[34ch] text-[1.08rem] leading-relaxed text-ink-2 lg:text-[1.12rem]">
+                Salas de estudio con cámara, chat y pantalla compartida. Siéntate, saluda y aprende en compañía.
               </p>
-            ) : resolvingSession ? (
-              <p role="status" className="flex items-center justify-center gap-2 py-24 text-sm text-ink-muted">
-                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                Cargando tu sesión…
-              </p>
-            ) : (
-              <>
-                {status === "error" && (
-                  <div role="alert" className="mb-8 rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm">
-                    <p className="text-danger">Iniciaste sesión, pero no pudimos cargar tu perfil.</p>
-                    <div className="mt-2 flex gap-4">
-                      <button type="button" onClick={() => void refreshProfile()} className="rounded font-semibold text-violet-soft underline underline-offset-4">
-                        Reintentar
-                      </button>
-                      <button type="button" onClick={() => void signOut()} className="rounded text-ink-muted underline underline-offset-4">
-                        Cerrar sesión
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {view === "login" ? (
-                  <LoginForm
-                    email={email}
-                    onEmailChange={setEmail}
-                    onForgotPassword={() => setView("recover")}
-                    onRegister={() => setRegisterOpen(true)}
-                    headingRef={headingRef}
-                  />
+            </div>
+
+            <div className="relative left-1/2 -mb-[22%] mt-2 aspect-square w-[min(112vw,640px)] max-w-none -translate-x-1/2 sm:-mb-[18%] lg:absolute lg:left-[calc(60vw-min(62.5vh,50vw,660px))] lg:top-[calc(50%-min(62.5vh,50vw,660px))] lg:m-0 lg:w-[min(125vh,100vw)] lg:max-w-[1320px] lg:translate-x-0">
+              <TableArt mood={mood} seatAngle={wide ? 180 : 90} className="h-full w-full" />
+            </div>
+
+            <section aria-labelledby={view === "login" ? "login-title" : "recover-title"} className="relative z-10 mx-auto w-full max-w-[480px] lg:mx-0 lg:mt-8 lg:w-[min(460px,100%)]">
+              <div className="absolute -top-[13px] left-7 z-10 rounded-full bg-ink px-3.5 py-1.5 font-mono text-[0.74rem] uppercase tracking-[0.14em] text-paper">
+                Sitio nº 6 · libre
+              </div>
+              <div className="rounded-[30px] border-[1.5px] border-ink bg-paper px-6 pb-6 pt-8 sm:px-8 sm:pb-8">
+                {status === "unconfigured" ? (
+                  <p role="alert" className="text-sm text-danger">La autenticación no está configurada en este entorno.</p>
+                ) : resolvingSession ? (
+                  <p role="status" className="py-16 text-center text-sm text-ink-muted">Cargando tu sesión…</p>
                 ) : (
-                  <RecoverPasswordForm
-                    email={email}
-                    onEmailChange={setEmail}
-                    onBack={() => setView("login")}
-                    headingRef={headingRef}
-                  />
+                  <>
+                    {status === "error" && (
+                      <div role="alert" className="mb-6 rounded-2xl bg-tomato-soft px-4 py-3 text-sm text-ink">
+                        <p>No pudimos cargar tu perfil.</p>
+                        <div className="mt-2 flex gap-4">
+                          <button type="button" onClick={() => void refreshProfile()} className="font-semibold underline underline-offset-4">Reintentar</button>
+                          <button type="button" onClick={() => void signOut()} className="underline underline-offset-4">Cerrar sesión</button>
+                        </div>
+                      </div>
+                    )}
+                    {view === "login" ? (
+                      <>
+                        <LoginForm
+                          email={email}
+                          onEmailChange={setEmail}
+                          onForgotPassword={() => setView("recover")}
+                          onRegister={() => navigate("/registro", { state: location.state })}
+                          onFieldFocus={(field) => setMood(field ?? "idle")}
+                          headingRef={headingRef}
+                        />
+                      </>
+                    ) : (
+                      <RecoverPasswordForm
+                        email={email}
+                        onEmailChange={setEmail}
+                        onBack={() => setView("login")}
+                        headingRef={headingRef}
+                      />
+                    )}
+                  </>
                 )}
-              </>
-            )}
-          </div>
-        </section>
-      </div>
+              </div>
 
-      <RegisterModal open={registerOpen} onClose={() => setRegisterOpen(false)} onGoToLogin={goToLogin} />
-    </AuthLayout>
+              {view === "login" && (
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-3 px-2 text-sm text-ink-2">
+                  <a href="/accesibilidad" className="inline-flex min-h-11 items-center gap-1 font-semibold text-cobalt underline underline-offset-4">
+                    Accesibilidad <ArrowRight aria-hidden="true" className="size-4" />
+                  </a>
+                </div>
+              )}
+            </section>
+
+          </div>
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
 

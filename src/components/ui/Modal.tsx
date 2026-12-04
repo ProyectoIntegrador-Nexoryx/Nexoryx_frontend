@@ -8,6 +8,7 @@ interface ModalProps {
   description?: string;
   onClose: () => void;
   children: ReactNode;
+  className?: string;
 }
 
 /**
@@ -16,7 +17,7 @@ interface ModalProps {
  * - Esc closes it (the "cancel" event is routed to onClose);
  * - focus returns to the element that opened it (WCAG 2.4.3 Focus Order).
  */
-function Modal({ open, title, description, onClose, children }: ModalProps) {
+function Modal({ open, title, description, onClose, children, className = "" }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -46,7 +47,7 @@ function Modal({ open, title, description, onClose, children }: ModalProps) {
         event.preventDefault();
         onClose();
       }}
-      className="nx-modal m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-12px_rgb(0_0_0/0.6)] sm:p-8"
+      className={`nx-modal m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-12px_rgb(0_0_0/0.6)] sm:p-8 ${className}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
