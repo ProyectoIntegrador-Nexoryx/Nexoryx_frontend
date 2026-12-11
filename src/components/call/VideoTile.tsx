@@ -68,6 +68,14 @@ function VideoTile({
     },
   };
   const hideTimer = useRef<number | undefined>(undefined);
+  const controlsTimer = useRef<number | undefined>(undefined);
+  const [volumeDimmed, setVolumeDimmed] = useState(false);
+
+  const showVolumeControls = () => {
+    setVolumeDimmed(false);
+    window.clearTimeout(controlsTimer.current);
+    controlsTimer.current = window.setTimeout(() => setVolumeDimmed(true), 4000);
+  };
 
   useEffect(() => {
     const video = videoRef.current;
@@ -92,6 +100,10 @@ function VideoTile({
     hideTimer.current = window.setTimeout(() => setShowFullscreen(false), 2500);
   };
   useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+  useEffect(() => {
+    if (showVolumeControl) showVolumeControls();
+    return () => window.clearTimeout(controlsTimer.current);
+  }, [showVolumeControl, onModerate]);
 
   return (
     <figure
@@ -115,7 +127,7 @@ function VideoTile({
 
       {/* Volume of this participant, only for you (others keep hearing them). Vertical, in the corner. */}
       {showVolumeControl && !local && (
-        <div className="absolute right-2 bottom-12 z-10 flex flex-col items-center gap-1 rounded-full bg-[#1e1b2e]/90 px-1 pt-3 pb-1 text-white">
+        <div onPointerDown={showVolumeControls} onFocus={showVolumeControls} onKeyDown={showVolumeControls} className={`absolute right-2 bottom-12 z-10 flex flex-col items-center gap-1 rounded-full bg-[#1e1b2e]/90 px-1 pt-3 pb-1 text-white transition-opacity duration-300 ${volumeDimmed ? "opacity-60" : "opacity-100"}`}>
           <input
             type="range"
             min="0"

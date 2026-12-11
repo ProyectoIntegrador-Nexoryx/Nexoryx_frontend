@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, MessageSquare, Mic, MicOff, MonitorUp, MonitorX, PanelRightOpen, PhoneOff, Video, VideoOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, MessageSquare, Mic, MicOff, MonitorUp, MonitorX, PanelRightOpen, PhoneOff, Video, VideoOff } from "lucide-react";
 import { useAnnounce } from "../a11y/LiveAnnouncer";
 import { useAuth } from "../auth/AuthContext";
 import VideoTile from "../components/call/VideoTile";
+import { ParticipantsButton } from "../components/call/ParticipantsButton";
 import { RoomStamp } from "../components/RoomStamp";
 import ChatPanel from "../components/chat/ChatPanel";
 import { useAnnounceMessages } from "../chat/useAnnounceMessages";
@@ -35,6 +36,27 @@ const CONNECTION_ERRORS: Record<string, string> = {
 };
 
 const CONTROL = "grid size-12 cursor-pointer place-items-center rounded-xl transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+
+async function copyRoomId(id: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(id);
+      return true;
+    }
+    const field = document.createElement("textarea");
+    field.value = id;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(field);
+    return copied;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Call of a room (TS-03): camera, microphone and screen of everyone, peer to peer. The page
@@ -90,7 +112,18 @@ function RoomCall({ room }: { room: Room }) {
   const roomId = room.id;
   const navigate = useNavigate();
   const announce = useAnnounce();
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimer = useRef<number | undefined>(undefined);
   const { profile } = useAuth();
+
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  const handleCopyRoomId = async () => {
+    const copied = await copyRoomId(room.id);
+    setCopyStatus(copied ? "copied" : "failed");
+    announce(copied ? `ID de «${room.name}» copiado al portapapeles.` : "No se pudo copiar el ID. Intenta de nuevo.", copied ? "polite" : "assertive");
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopyStatus("idle"), 2500);
+  };
 
   const camera = useMediaStream();
   const screen = useScreenShare();
@@ -242,6 +275,14 @@ function RoomCall({ room }: { room: Room }) {
   }
 
   const selfName = profile ? `${profile.firstName} ${profile.lastName}` : "Tú";
+  const roomParticipants = [
+    ...(profile ? [{ id: profile.uid, name: selfName, avatarUrl: profile.avatarUrl, isSelf: true }] : []),
+    ...participants.map(({ socketId, user }) => ({
+      id: socketId,
+      name: `${user.firstName} ${user.lastName}`.trim(),
+      avatarUrl: user.avatarUrl,
+    })),
+  ];
   if (!entered) {
     return <RoomLobby room={room} name={selfName} camera={camera} onEnter={() => setEntered(true)} />;
   }
@@ -259,10 +300,8 @@ function RoomCall({ room }: { room: Room }) {
     <div className="redesign-room flex min-h-full flex-col bg-paper text-ink lg:h-dvh lg:min-h-0 lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:overflow-hidden">
         <header className="room-header flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-7">
-          <div className="flex min-w-0 items-center gap-4"><RoomStamp name={room.name} size={50} /><div className="min-w-0"><p className="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-ink-subtle">Mesa de estudio · {room.id}</p><h1 className="truncate font-display text-2xl font-extrabold">{room.name}</h1></div></div>
-          <p className="rounded-full border border-line bg-paper-2 px-4 py-2 text-sm font-semibold" aria-live="polite">
-            {connecting ? "Conectando…" : `${participants.length + 1} en la mesa`}
-          </p>
+          <div className="flex min-w-0 items-center gap-4"><RoomStamp name={room.name} size={50} /><div className="min-w-0"><p className="flex flex-wrap items-center gap-x-1 font-mono text-[0.68rem] uppercase tracking-[0.16em] text-ink-subtle"><span>Mesa de estudio ·</span><button type="button" onClick={() => void handleCopyRoomId()} aria-label={copyStatus === "copied" ? "ID copiado" : `Copiar ID de ${room.name}`} className="inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-cobalt hover:bg-cobalt-soft/50 focus-visible:outline-2 focus-visible:outline-offset-1">{copyStatus === "copied" ? <><Check aria-hidden="true" className="size-3.5" />Copiado</> : copyStatus === "failed" ? "Error al copiar" : <><Copy aria-hidden="true" className="size-3.5" />Copiar ID</>}</button></p><h1 className="truncate font-display text-2xl font-extrabold">{room.name}</h1></div></div>
+          {connecting ? <span className="text-sm text-ink-muted" aria-live="polite">Conectando…</span> : <ParticipantsButton participants={roomParticipants} />}
         </header>
 
         {presenceNotice && <p role="status" className="mx-5 mt-3 rounded-xl border border-line bg-paper-2 px-4 py-3 text-sm font-semibold">{presenceNotice}</p>}
