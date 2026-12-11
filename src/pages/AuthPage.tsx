@@ -62,34 +62,19 @@ function AuthPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="redesign-auth relative min-h-[100dvh] overflow-x-clip">
+      <div className="redesign-auth relative min-h-[100dvh] overflow-x-clip lg:grid lg:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.1fr)]">
         <SkipLink targetRef={mainRef} />
-        <main id="main-content" ref={mainRef} tabIndex={-1} className="relative min-h-[100dvh]">
-          <div className="relative flex flex-col px-5 pb-10 pt-6 sm:px-10 lg:static lg:min-h-[max(100dvh,800px)] lg:w-[min(600px,46vw)] lg:px-[clamp(32px,5vw,80px)] lg:pb-8 lg:pt-8">
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="relative flex min-h-[100dvh] flex-col px-5 pb-6 pt-6 sm:px-10 lg:col-start-1 lg:row-start-1 lg:gap-6 lg:px-[clamp(32px,4vw,64px)] lg:py-6">
             <header className="relative z-10 flex items-center justify-between">
               <Wordmark />
               <SystemStatusPill />
             </header>
 
-            <div className="relative z-10 mt-10 sm:mt-14 lg:mt-auto lg:pt-10">
-              <h1 style={{ fontVariationSettings: "'wdth' 84" }} className="font-display text-[clamp(2.6rem,9.5vw,3.4rem)] font-extrabold leading-[0.95] tracking-[-0.035em] lg:text-[clamp(3rem,4.6vw,4.6rem)]">
-                <span className="block">Hay un <span className="text-tomato">sitio</span></span>
-                <span className="block">libre en la mesa.</span>
-              </h1>
-              <p className="mt-5 max-w-[34ch] text-[1.08rem] leading-relaxed text-ink-2 lg:text-[1.12rem]">
-                Salas de estudio con cámara, chat y pantalla compartida. Siéntate, saluda y aprende en compañía.
-              </p>
-            </div>
-
-            <div className="relative left-1/2 -mb-[22%] mt-2 aspect-square w-[min(112vw,640px)] max-w-none -translate-x-1/2 sm:-mb-[18%] lg:absolute lg:left-[calc(60vw-min(62.5vh,50vw,660px))] lg:top-[calc(50%-min(62.5vh,50vw,660px))] lg:m-0 lg:w-[min(125vh,100vw)] lg:max-w-[1320px] lg:translate-x-0">
-              <TableArt mood={mood} seatAngle={wide ? 180 : 90} className="h-full w-full" />
-            </div>
-
-            <section aria-labelledby={view === "login" ? "login-title" : "recover-title"} className="relative z-10 mx-auto w-full max-w-[480px] lg:mx-0 lg:mt-8 lg:w-[min(460px,100%)]">
-              <div className="absolute -top-[13px] left-7 z-10 rounded-full bg-ink px-3.5 py-1.5 font-mono text-[0.74rem] uppercase tracking-[0.14em] text-paper">
-                Sitio nº 6 · libre
-              </div>
-              <div className="rounded-[30px] border-[1.5px] border-ink bg-paper px-6 pb-6 pt-8 sm:px-8 sm:pb-8">
+            <section aria-labelledby={view === "login" ? "login-title" : "recover-title"} className="relative z-10 mx-auto my-auto w-full max-w-[480px] pt-8 lg:mx-0 lg:max-w-[460px] lg:pt-0">
+              <div className="auth-login-panel relative rounded-[30px] border-[1.5px] border-ink bg-paper px-6 pb-6 pt-8 sm:px-8 sm:pb-8">
+                <div className="absolute -top-[13px] left-7 z-10 rounded-full bg-ink px-3.5 py-1.5 font-mono text-[0.74rem] uppercase tracking-[0.14em] text-paper">
+                  Sitio nº 6 · libre
+                </div>
                 {status === "unconfigured" ? (
                   <p role="alert" className="text-sm text-danger">La autenticación no está configurada en este entorno.</p>
                 ) : resolvingSession ? (
@@ -136,9 +121,22 @@ function AuthPage() {
                 </div>
               )}
             </section>
-
-          </div>
         </main>
+
+        <aside aria-label="Bienvenida a NEXORYX" className="relative px-5 pb-8 pt-6 sm:px-10 lg:col-start-2 lg:row-start-1 lg:flex lg:min-h-[100dvh] lg:flex-col lg:items-center lg:justify-center lg:px-8 lg:py-6">
+          <div className="relative z-10 mx-auto w-full max-w-[640px] lg:max-w-[800px]">
+            <h1 style={{ fontVariationSettings: "'wdth' 84" }} className="font-display text-[clamp(2.6rem,9.5vw,3.4rem)] font-extrabold leading-[0.95] tracking-[-0.035em] lg:text-[clamp(2.5rem,3.4vw,4rem)]">
+              <span className="block">Hay un <span className="text-tomato">sitio</span></span>
+              <span className="block">libre en la mesa.</span>
+            </h1>
+            <p className="mt-4 max-w-[44ch] text-[1.02rem] leading-relaxed text-ink-2 lg:text-[1.08rem]">
+              Salas de estudio con cámara, chat y pantalla compartida. Siéntate, saluda y aprende en compañía.
+            </p>
+          </div>
+          <div className="relative mx-auto mt-5 aspect-square w-full max-w-[640px] lg:mt-3 lg:w-[min(76dvh,900px)] lg:max-w-full">
+            <TableArt mood={mood} seatAngle={wide ? 180 : 90} className="h-full w-full" />
+          </div>
+        </aside>
       </div>
     </MotionConfig>
   );

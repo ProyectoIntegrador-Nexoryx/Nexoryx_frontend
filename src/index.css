@@ -431,6 +431,25 @@ html {
     font-family: var(--font-sans);
 }
 
+@media (max-height: 760px) {
+    .redesign-auth .auth-login-panel {
+        padding-block: 1.25rem;
+    }
+
+    .redesign-auth .auth-login-form {
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .redesign-auth .auth-login-divider {
+        margin-block: 1rem;
+    }
+
+    .redesign-auth .auth-register-link {
+        margin-top: 1rem;
+    }
+}
+
 /* Native <dialog> enter/exit: short fade + slight scale from an already-visible state. */
 dialog.nx-modal {
     opacity: 1;
