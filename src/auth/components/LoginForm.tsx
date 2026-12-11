@@ -71,7 +71,7 @@ function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, onField
       >
         Inicia sesión
       </h2>
-      <form noValidate onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4" aria-describedby="login-form-error">
+      <form noValidate onSubmit={handleSubmit} className="auth-login-form mt-5 flex flex-col gap-4" aria-describedby="login-form-error">
         <FormField
           ref={emailRef}
           label="Correo"
@@ -141,7 +141,7 @@ function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, onField
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-4 text-[11px] font-medium tracking-[0.05em] text-ink-subtle" aria-hidden="true">
+      <div className="auth-login-divider my-6 flex items-center gap-4 text-[11px] font-medium tracking-[0.05em] text-ink-subtle" aria-hidden="true">
         <span className="h-px flex-1 bg-line" />o bien<span className="h-px flex-1 bg-line" />
       </div>
 
@@ -156,7 +156,7 @@ function LoginForm({ email, onEmailChange, onForgotPassword, onRegister, onField
         Continuar con Google
       </Button>
 
-      <p className="mt-8 text-center text-sm text-ink-muted">
+      <p className="auth-register-link mt-8 text-center text-sm text-ink-muted">
           ¿Primera vez aquí?{" "}
         <button
           type="button"

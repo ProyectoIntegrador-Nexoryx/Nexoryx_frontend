@@ -12,6 +12,8 @@ export const CallEvents = {
   MediaState: "media:state",
   ScreenShareStart: "screen:share:start",
   ScreenShareStop: "screen:share:stop",
+  MediaBlock: "media:block",
+  MediaBlocked: "media:blocked",
   MessageSend: "message:send",
   MessageNew: "message:new",
   TypingStart: "typing:start",
@@ -57,6 +59,8 @@ export interface PeerState {
   user: ChatUser;
   media: MediaState;
   screenStreamId: string | null;
+  /** Blocked for everyone by the room owner (true = blocked). Per user. */
+  blocked: MediaState;
 }
 
 export type Ack<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
@@ -65,6 +69,15 @@ export interface RoomStatePayload {
   roomId: string;
   socketId: string;
   participants: PeerState[];
+  /** This user's own owner block. */
+  blocked: MediaState;
+}
+
+/** media:blocked: the owner blocked or unblocked a user's microphone/camera. */
+export interface MediaBlockedPayload {
+  roomId: string;
+  uid: string;
+  blocked: MediaState;
 }
 
 export interface RoomDeletedPayload {
