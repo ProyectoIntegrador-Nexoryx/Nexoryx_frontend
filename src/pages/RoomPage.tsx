@@ -18,8 +18,9 @@ import { useRoomSocket } from "../rtc/useRoomSocket";
 import { getRoom, getRoomErrorMessage, validateRoomId, type Room } from "../services/roomService";
 
 const MEDIA_ERRORS: Record<MediaErrorCode, string> = {
-  denied: "No diste permiso para el micrófono o la cámara. Los demás no te verán ni te oirán; actívalo en el candado de la barra de direcciones y recarga.",
-  not_found: "No encontramos micrófono ni cámara en este dispositivo.",
+  denied:
+    "No diste permiso para el micrófono o la cámara, así que los demás no te ven o no te oyen. Para activarlo: toca el candado junto a la dirección de la página → Permisos (o Configuración del sitio) → Cámara y Micrófono → Permitir. Después pulsa «Volver a intentar».",
+  not_found: "No encontramos micrófono o cámara en este dispositivo. Conéctalo y pulsa «Volver a intentar».",
   in_use: "Otra aplicación está usando el micrófono o la cámara.",
   insecure: "El navegador solo permite micrófono, cámara y pantalla en HTTPS.",
   unknown: "No se pudo abrir el micrófono o la cámara.",
@@ -33,7 +34,7 @@ const CONNECTION_ERRORS: Record<string, string> = {
   invalid_payload: "El enlace de la sala no es válido.",
 };
 
-const CONTROL = "grid size-12 place-items-center rounded-xl transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+const CONTROL = "grid size-12 cursor-pointer place-items-center rounded-xl transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Call of a room (TS-03): camera, microphone and screen of everyone, peer to peer. The page
@@ -95,14 +96,46 @@ function RoomCall({ room }: { room: Room }) {
   const screen = useScreenShare();
   const [entered, setEntered] = useState(false);
   const { socket, status, error: socketError } = useRoomSocket(camera.ready && entered);
-  const { participants, joined, joinError } = usePeers({
+  const { participants, joined, joinError, selfBlocked, blockMedia } = usePeers({
     socket,
     roomId,
     localStream: camera.stream,
+    localTracks: camera.tracks,
     screenStream: screen.stream,
     media: camera.media,
     enabled: camera.ready && entered,
+    selfUid: profile?.uid,
   });
+
+  // Owner block (Sprint 5): a blocked device is turned off here and cannot be turned on.
+  const isOwner = room.ownerUid === profile?.uid;
+  useEffect(() => {
+    if (selfBlocked.audio && camera.media.audio) camera.setEnabled("audio", false);
+    if (selfBlocked.video && camera.media.video) camera.setEnabled("video", false);
+  }, [selfBlocked, camera]);
+  const announceBlock = useRef(selfBlocked);
+  useEffect(() => {
+    const before = announceBlock.current;
+    announceBlock.current = selfBlocked;
+    if (selfBlocked.audio !== before.audio) {
+      announce(selfBlocked.audio ? "El anfitrión bloqueó tu micrófono." : "El anfitrión desbloqueó tu micrófono.", "assertive");
+    }
+    if (selfBlocked.video !== before.video) {
+      announce(selfBlocked.video ? "El anfitrión bloqueó tu cámara." : "El anfitrión desbloqueó tu cámara.", "assertive");
+    }
+  }, [selfBlocked, announce]);
+
+  const moderate = async (uid: string, name: string, change: { audio?: boolean; video?: boolean }) => {
+    const ack = await blockMedia(uid, change);
+    const device = change.audio !== undefined ? "micrófono" : "cámara";
+    const blocked = change.audio ?? change.video;
+    announce(
+      ack.ok
+        ? `${blocked ? "Bloqueaste" : "Desbloqueaste"} ${device === "micrófono" ? "el micrófono" : "la cámara"} de ${name}.`
+        : `No se pudo ${blocked ? "bloquear" : "desbloquear"} ${device === "micrófono" ? "el micrófono" : "la cámara"} de ${name}. Intenta de nuevo.`,
+      ack.ok ? "polite" : "assertive",
+    );
+  };
   const { removeRoom, markVisited } = useRooms();
 
   // Inside the room: it joins "Salas a las que te uniste" (or moves first) without reloading the list.
@@ -241,9 +274,20 @@ function RoomCall({ room }: { room: Room }) {
         )}
 
         {mediaError && (
-          <p role="alert" className="mx-5 mt-4 rounded-2xl border border-tomato-deep/40 bg-tomato-soft/50 px-4 py-3 text-sm text-tomato-deep">
-            {MEDIA_ERRORS[mediaError]}
-          </p>
+          <div role="alert" className="mx-5 mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-tomato-deep/40 bg-tomato-soft/50 px-4 py-3 text-sm text-tomato-deep">
+            <p className="min-w-0 flex-1 basis-[20rem]">
+              {MEDIA_ERRORS[mediaError]} Mientras tanto puedes seguir usando el chat.
+            </p>
+            {camera.error && (
+              <button
+                type="button"
+                onClick={() => void camera.retry()}
+                className="min-h-10 shrink-0 cursor-pointer rounded-full border border-tomato-deep px-4 font-semibold hover:bg-tomato-soft"
+              >
+                Volver a intentar
+              </button>
+            )}
+          </div>
         )}
 
         <div className="room-stage flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
@@ -251,11 +295,15 @@ function RoomCall({ room }: { room: Room }) {
           <section aria-label="Participantes" className="room-camera-grid grid min-h-[10rem] flex-1 content-start gap-4">
           <VideoTile
             local
+            // Remounted when the camera track changes (e.g. recovered after a revoked permission).
+            key={camera.tracks.video?.id ?? "no-camera"}
             stream={camera.stream}
             name={`${selfName} (Tú)`}
             avatarUrl={profile?.avatarUrl}
             showVideo={camera.media.video}
             audioOn={camera.media.audio}
+            audioBlocked={selfBlocked.audio}
+            videoBlocked={selfBlocked.video}
           />
 
           {participants.map((participant) => (
@@ -266,6 +314,13 @@ function RoomCall({ room }: { room: Room }) {
               avatarUrl={participant.user.avatarUrl}
               showVideo={participant.media.video}
               audioOn={participant.media.audio}
+              audioBlocked={participant.blocked.audio}
+              videoBlocked={participant.blocked.video}
+              onModerate={
+                isOwner
+                  ? (change) => void moderate(participant.user.uid, participant.user.firstName, change)
+                  : undefined
+              }
               showVolumeControl
               status={
                 participant.connection === "failed"
@@ -288,9 +343,12 @@ function RoomCall({ room }: { room: Room }) {
             <button
               type="button"
               onClick={camera.toggleAudio}
-              disabled={!camera.hasAudio}
+              disabled={!camera.hasAudio || selfBlocked.audio}
               aria-pressed={!camera.media.audio}
-              aria-label={camera.media.audio ? "Silenciar micrófono" : "Activar micrófono"}
+              aria-label={
+                selfBlocked.audio ? "Micrófono bloqueado por el anfitrión" : camera.media.audio ? "Silenciar micrófono" : "Activar micrófono"
+              }
+              title={selfBlocked.audio ? "Micrófono bloqueado por el anfitrión" : undefined}
               className={`${CONTROL} rounded-full ${camera.media.audio ? "bg-paper-2 text-ink" : "bg-tomato-soft text-tomato-deep"}`}
             >
               {camera.media.audio ? <Mic aria-hidden="true" className="size-5" /> : <MicOff aria-hidden="true" className="size-5" />}
@@ -298,9 +356,12 @@ function RoomCall({ room }: { room: Room }) {
             <button
               type="button"
               onClick={camera.toggleVideo}
-              disabled={!camera.hasVideo}
+              disabled={!camera.hasVideo || selfBlocked.video}
               aria-pressed={!camera.media.video}
-              aria-label={camera.media.video ? "Apagar cámara" : "Encender cámara"}
+              aria-label={
+                selfBlocked.video ? "Cámara bloqueada por el anfitrión" : camera.media.video ? "Apagar cámara" : "Encender cámara"
+              }
+              title={selfBlocked.video ? "Cámara bloqueada por el anfitrión" : undefined}
               className={`${CONTROL} rounded-full ${camera.media.video ? "bg-paper-2 text-ink" : "bg-tomato-soft text-tomato-deep"}`}
             >
               {camera.media.video ? <Video aria-hidden="true" className="size-5" /> : <VideoOff aria-hidden="true" className="size-5" />}
@@ -386,12 +447,12 @@ function RoomLobby({
         <Link to="/dashboard" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-full pr-3 font-semibold text-ink-2 hover:text-ink">
           <ArrowLeft aria-hidden="true" size={18} /> Volver a mis mesas
         </Link>
-        <VideoTile local stream={camera.stream} name={`${name} (Tú)`} showVideo={camera.media.video} audioOn={camera.media.audio} />
+        <VideoTile local key={camera.tracks.video?.id ?? "no-camera"} stream={camera.stream} name={`${name} (Tú)`} showVideo={camera.media.video} audioOn={camera.media.audio} />
         <div className="mt-5 flex flex-wrap gap-3" role="group" aria-label="Ajustes antes de entrar">
-          <button type="button" onClick={camera.toggleAudio} disabled={!camera.hasAudio} aria-pressed={camera.media.audio} aria-label={`Micrófono ${camera.media.audio ? "activado" : "silenciado"}`} className={`flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold disabled:opacity-50 ${camera.media.audio ? "border border-ink bg-paper text-ink" : "bg-tomato text-white"}`}>
+          <button type="button" onClick={camera.toggleAudio} disabled={!camera.hasAudio} aria-pressed={camera.media.audio} aria-label={`Micrófono ${camera.media.audio ? "activado" : "silenciado"}`} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-full px-5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${camera.media.audio ? "border border-ink bg-paper text-ink" : "bg-tomato text-white"}`}>
             {camera.media.audio ? <Mic aria-hidden="true" size={19} /> : <MicOff aria-hidden="true" size={19} />}<span>{camera.media.audio ? "Micrófono activado" : "Micrófono silenciado"}</span>
           </button>
-          <button type="button" onClick={camera.toggleVideo} disabled={!camera.hasVideo} aria-pressed={camera.media.video} aria-label={`Cámara ${camera.media.video ? "encendida" : "apagada"}`} className={`flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold disabled:opacity-50 ${camera.media.video ? "border border-ink bg-paper text-ink" : "bg-tomato text-white"}`}>
+          <button type="button" onClick={camera.toggleVideo} disabled={!camera.hasVideo} aria-pressed={camera.media.video} aria-label={`Cámara ${camera.media.video ? "encendida" : "apagada"}`} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-full px-5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${camera.media.video ? "border border-ink bg-paper text-ink" : "bg-tomato text-white"}`}>
             {camera.media.video ? <Video aria-hidden="true" size={19} /> : <VideoOff aria-hidden="true" size={19} />}<span>{camera.media.video ? "Cámara encendida" : "Cámara apagada"}</span>
           </button>
         </div>
@@ -402,7 +463,18 @@ function RoomLobby({
         <h1 id="lobby-title" className="mt-2 font-display text-[clamp(2.2rem,4vw,3.4rem)] font-extrabold leading-[0.98]">{room.name}</h1>
         <p className="mt-4 max-w-[48ch] leading-relaxed text-ink-2">Revisa tu cámara y micrófono antes de entrar. Podrás continuar aunque no tengas dispositivos disponibles.</p>
         {!camera.ready && <p role="status" className="mt-5 text-sm text-ink-subtle">Preparando cámara y micrófono…</p>}
-        {camera.error && <p role="alert" className="mt-5 rounded-2xl bg-sun-soft p-4 text-sm text-ink">{MEDIA_ERRORS[camera.error]} Puedes entrar y participar por el chat.</p>}
+        {camera.error && (
+          <div role="alert" className="mt-5 flex flex-col items-start gap-3 rounded-2xl bg-sun-soft p-4 text-sm text-ink">
+            <p>{MEDIA_ERRORS[camera.error]} Puedes entrar y participar por el chat.</p>
+            <button
+              type="button"
+              onClick={() => void camera.retry()}
+              className="min-h-10 cursor-pointer rounded-full border border-ink px-4 font-semibold hover:bg-paper"
+            >
+              Volver a intentar
+            </button>
+          </div>
+        )}
         <div className="mt-8 flex flex-col gap-3 lg:mt-auto">
           <button type="button" onClick={onEnter} disabled={!camera.ready} className="flex min-h-14 w-full items-center justify-between rounded-full bg-tomato px-6 font-bold text-white transition-colors hover:bg-tomato-deep disabled:cursor-wait disabled:opacity-50">
             {camera.error || (!camera.hasAudio && !camera.hasVideo) ? "Entrar solo con chat" : "Entrar a la sala"}<ArrowRight aria-hidden="true" size={20} />

@@ -19,97 +19,161 @@ export function mediaErrorCode(error: unknown): MediaErrorCode {
 
 const CAMERA: MediaTrackConstraints = { width: { ideal: 1280 }, height: { ideal: 720 } };
 
-// Most complete first: a user without camera still joins with the microphone, and the other way round.
-const ATTEMPTS: MediaStreamConstraints[] = [
-  { audio: true, video: CAMERA },
-  { audio: true, video: false },
-  { audio: false, video: CAMERA },
-];
+export type MediaKind = "audio" | "video";
+
+const CONSTRAINTS: Record<MediaKind, MediaStreamConstraints> = {
+  audio: { audio: true },
+  video: { video: CAMERA },
+};
+
+/** Permission names of the Permissions API for each kind (Chrome, Edge, Firefox, recent Safari). */
+const PERMISSION: Record<MediaKind, string> = { audio: "microphone", video: "camera" };
 
 function stopTracks(stream: MediaStream | null) {
   stream?.getTracks().forEach((track) => track.stop());
 }
 
+type Tracks = Record<MediaKind, MediaStreamTrack | null>;
+type Errors = Record<MediaKind, MediaErrorCode | null>;
+
 /**
- * Microphone and camera of this device (getUserMedia). `ready` turns true once the request ends,
- * with or without a stream: without one the user still joins the call and receives the others.
- * Muting disables the track (the peers keep their connection) instead of stopping it.
+ * Microphone and camera of this device, requested **separately**: denying or revoking one never
+ * takes the other down. `ready` turns true once both first requests end, with or without tracks:
+ * without them the user still joins and uses the chat.
+ *
+ * - `stream` is one stable MediaStream for the peers; tracks are added to it as they arrive.
+ * - `tracks` changes whenever a track is gained, lost or replaced, so the peers can swap it.
+ * - If the browser takes a permission away, that track ends and is dropped. When the permission
+ *   comes back (Permissions API `change` event) or the user presses "Volver a intentar" (`retry`),
+ *   the track is requested again, without reloading.
+ * - Muting disables the track (the peers keep their connection) instead of stopping it.
  * Every track is stopped on unmount, so the camera light turns off when leaving the room.
  */
 export function useMediaStream() {
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [tracks, setTracks] = useState<Tracks>({ audio: null, video: null });
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState<MediaErrorCode | null>(null);
-  const [audio, setAudio] = useState(false);
-  const [video, setVideo] = useState(false);
+  const [errors, setErrors] = useState<Errors>({ audio: null, video: null });
+  const [enabled, setEnabledState] = useState<Record<MediaKind, boolean>>({ audio: false, video: false });
   const streamRef = useRef<MediaStream | null>(null);
+  const tracksRef = useRef<Tracks>({ audio: null, video: null });
+  const unmounted = useRef(false);
 
-  const acquire = useCallback(async (isCancelled: () => boolean) => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setError("insecure");
-      setReady(true);
-      return;
+  const setTrack = useCallback((kind: MediaKind, track: MediaStreamTrack | null) => {
+    const previous = tracksRef.current[kind];
+    if (previous) {
+      streamRef.current?.removeTrack(previous);
+      previous.stop();
     }
-
-    let firstError: unknown = null;
-    for (const constraints of ATTEMPTS) {
-      try {
-        const next = await navigator.mediaDevices.getUserMedia(constraints);
-        if (isCancelled()) return stopTracks(next);
-        streamRef.current = next;
-        setStream(next);
-        setAudio(next.getAudioTracks().length > 0);
-        setVideo(next.getVideoTracks().length > 0);
-        setError(firstError ? mediaErrorCode(firstError) : null);
-        setReady(true);
-        return;
-      } catch (caught) {
-        firstError ??= caught;
-        // A denied permission is denied for every attempt; asking again only repeats the prompt.
-        if (mediaErrorCode(caught) === "denied") break;
+    if (track) {
+      if (!streamRef.current) {
+        streamRef.current = new MediaStream();
+        setStream(streamRef.current);
       }
+      streamRef.current.addTrack(track);
     }
-    if (isCancelled()) return;
-    setError(mediaErrorCode(firstError));
-    setReady(true);
+    tracksRef.current = { ...tracksRef.current, [kind]: track };
+    setTracks(tracksRef.current);
+    setEnabledState((current) => ({ ...current, [kind]: track?.enabled ?? false }));
   }, []);
 
+  /** Requests one kind; returns false when it could not be obtained. */
+  const acquire = useCallback(
+    async (kind: MediaKind): Promise<boolean> => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setErrors((current) => ({ ...current, [kind]: "insecure" }));
+        return false;
+      }
+      try {
+        const captured = await navigator.mediaDevices.getUserMedia(CONSTRAINTS[kind]);
+        const track = kind === "audio" ? captured.getAudioTracks()[0] : captured.getVideoTracks()[0];
+        if (unmounted.current || !track) {
+          stopTracks(captured);
+          return false;
+        }
+        // Permission revoked or device unplugged: drop the track; recovery requests it again.
+        track.addEventListener("ended", () => {
+          if (tracksRef.current[kind] !== track) return;
+          setTrack(kind, null);
+          setErrors((current) => ({ ...current, [kind]: "denied" }));
+        });
+        setTrack(kind, track);
+        setErrors((current) => ({ ...current, [kind]: null }));
+        return true;
+      } catch (caught) {
+        setErrors((current) => ({ ...current, [kind]: mediaErrorCode(caught) }));
+        return false;
+      }
+    },
+    [setTrack],
+  );
+
   useEffect(() => {
-    let cancelled = false;
-    void acquire(() => cancelled);
+    unmounted.current = false;
+    void Promise.allSettled([acquire("audio"), acquire("video")]).then(() => {
+      if (!unmounted.current) setReady(true);
+    });
+
+    // A permission granted again in the browser (padlock → Permitir) brings its track back.
+    const statuses: { status: PermissionStatus; onChange: () => void }[] = [];
+    (["audio", "video"] as const).forEach((kind) => {
+      navigator.permissions
+        ?.query({ name: PERMISSION[kind] as PermissionName })
+        .then((status) => {
+          if (unmounted.current) return;
+          const onChange = () => {
+            if (status.state === "granted" && !tracksRef.current[kind]) void acquire(kind);
+          };
+          status.addEventListener("change", onChange);
+          statuses.push({ status, onChange });
+        })
+        .catch(() => {
+          // This browser does not report that permission; "Volver a intentar" still works.
+        });
+    });
+
     return () => {
-      cancelled = true;
+      unmounted.current = true;
+      statuses.forEach(({ status, onChange }) => status.removeEventListener("change", onChange));
       stopTracks(streamRef.current);
       streamRef.current = null;
+      tracksRef.current = { audio: null, video: null };
     };
   }, [acquire]);
 
-  const toggleAudio = useCallback(() => {
-    const tracks = streamRef.current?.getAudioTracks() ?? [];
-    if (tracks.length === 0) return;
-    const enabled = !tracks[0].enabled;
-    tracks.forEach((track) => (track.enabled = enabled));
-    setAudio(enabled);
+  /** Turns a kind on or off for the others (track.enabled). The host's block uses it too. */
+  const setEnabled = useCallback((kind: MediaKind, on: boolean) => {
+    const track = tracksRef.current[kind];
+    if (!track) return;
+    track.enabled = on;
+    setEnabledState((current) => ({ ...current, [kind]: on }));
   }, []);
 
-  const toggleVideo = useCallback(() => {
-    const tracks = streamRef.current?.getVideoTracks() ?? [];
-    if (tracks.length === 0) return;
-    const enabled = !tracks[0].enabled;
-    tracks.forEach((track) => (track.enabled = enabled));
-    setVideo(enabled);
-  }, []);
+  const toggleAudio = useCallback(() => setEnabled("audio", !tracksRef.current.audio?.enabled), [setEnabled]);
+  const toggleVideo = useCallback(() => setEnabled("video", !tracksRef.current.video?.enabled), [setEnabled]);
+
+  /** Asks again for whatever is missing (e.g. after allowing it in the padlock menu). */
+  const retry = useCallback(async () => {
+    const missing = (["audio", "video"] as const).filter((kind) => !tracksRef.current[kind]);
+    await Promise.allSettled(missing.map((kind) => acquire(kind)));
+  }, [acquire]);
+
+  // The error to show: only for a kind that is still missing.
+  const error = (!tracks.audio && errors.audio) || (!tracks.video && errors.video) || null;
 
   return {
     stream,
+    tracks,
     ready,
     error,
     /** What the others see and hear: false when muted or when there is no such track. */
-    media: { audio, video },
-    hasAudio: (stream?.getAudioTracks().length ?? 0) > 0,
-    hasVideo: (stream?.getVideoTracks().length ?? 0) > 0,
+    media: { audio: Boolean(tracks.audio) && enabled.audio, video: Boolean(tracks.video) && enabled.video },
+    hasAudio: Boolean(tracks.audio),
+    hasVideo: Boolean(tracks.video),
     toggleAudio,
     toggleVideo,
+    setEnabled,
+    retry,
   };
 }
 
