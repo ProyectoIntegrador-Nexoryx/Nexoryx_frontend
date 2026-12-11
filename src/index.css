@@ -261,13 +261,9 @@ html {
 
 .redesign-room .room-screen-stage {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr));
-    justify-items: center;
-}
-
-.redesign-room .room-screen-stage figure {
-    aspect-ratio: auto;
-    height: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    grid-auto-rows: max-content;
+    align-items: start;
 }
 
 .redesign-room .room-camera-grid {

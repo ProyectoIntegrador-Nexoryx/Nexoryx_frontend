@@ -98,7 +98,7 @@ function VideoTile({
       onPointerEnter={isScreen ? showFullscreenControl : undefined}
       onPointerMove={isScreen ? showFullscreenControl : undefined}
       onFocus={isScreen ? showFullscreenControl : undefined}
-      className={`group relative min-w-0 overflow-hidden rounded-2xl border border-line bg-panel ${isScreen ? "h-full w-full" : "aspect-video"}`}
+      className={`group relative min-w-0 overflow-hidden rounded-2xl border border-line bg-panel ${isScreen ? "aspect-video w-full" : "aspect-video"}`}
     >
       {/* A live call has no caption file to load; captions of speech are out of scope (no transcription). */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
